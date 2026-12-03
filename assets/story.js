@@ -7,10 +7,15 @@
 
   const { SCENES, FINALE_USES, helpers } = window.WRAPPED_SCENES;
   const { esc, fmt } = helpers;
+  const rich = helpers.rich || esc;   // escape + custom emoji tokens -> <img> (emoji.js)
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const TEASER = reduceMotion ? 900 : 1900;
+  // Pacing: every scene stays up long enough to read it (~240 wpm), plus time for the reveal
+  // animations / count-ups to settle and a beat for each tile, ranked row, chart day, etc.
+  const WORD_MS = 250, ITEM_MS = 180;
+  const TEASER = reduceMotion ? 900 : 1900, TEASER_MAX = 6000;    // the intro line ("You were pretty expressive…")
+  const SETTLE_MS = reduceMotion ? 800 : 2000, BODY_MIN = 5200, BODY_MAX = 16000;
   const COUNT_MS = reduceMotion ? 1 : 1500;
   const MS_URL = "https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/dist/index.js";
   const META_COLS = new Set(["display_name", "username", "avatar_url"]);
@@ -22,7 +27,8 @@
 
   let META = { server: "", period: "" };
   let SERVER = {};
-  let story = [];          // [{def, el, dur, revealed, counts, blobP, blob}]
+  let KEY = {};          // column -> short plain-English meaning (data/key.json, optional)
+  let story = [];          // [{def, el, dur, teaser, revealed, counts, blobP, blob}]
   let cur = -1;
   let progress = null;
   let paused = false;      // user pause (button / space / visibility)
@@ -67,6 +73,10 @@
       if (r.ok) META = await r.json();
     } catch { /* no data yet */ }
     try {
+      const r = await fetch("data/key.json", { cache: "no-store" });
+      if (r.ok) KEY = await r.json();
+    } catch { /* optional */ }
+    try {
       const r = await fetch("data/server.csv", { cache: "no-store" });
       if (r.ok) for (const [k, v] of parseCSV(await r.text()).slice(1)) SERVER[k] = v;
     } catch { /* optional */ }
@@ -104,11 +114,13 @@
       return n != null && !/date|year/.test(k) ? fmt(n) + (k.endsWith("_pct") ? "%" : "") : d.s(k);
     };
     const list = (keys) => `<dl class="fine">${keys.map((k) =>
-      `<dt>${esc(humanize(k))}</dt><dd title="${esc(d.s(k))}">${esc(value(k))}</dd>`).join("")}</dl>`;
-    for (let i = 0; i < rest.length; i += 11) {
-      const chunk = rest.slice(i, i + 11);
+      `<dt title="${esc(KEY[k] || "")}">${esc(humanize(k))}${KEY[k] ? `<small>${esc(KEY[k])}</small>` : ""}</dt>`
+      + `<dd title="${esc(d.s(k))}">${rich(value(k))}</dd>`).join("")}</dl>`;
+    const per = Object.keys(KEY).length ? 7 : 11;          // rows are taller when they carry a meaning
+    for (let i = 0; i < rest.length; i += per) {
+      const chunk = rest.slice(i, i + per);
       out.push({
-        id: "fine-print-" + (i / 11 + 1), theme: "chrome", uses: chunk, marquee: "FINE PRINT",
+        id: "fine-print-" + (i / per + 1), theme: "chrome", uses: chunk, marquee: "FINE PRINT",
         intro: () => (i ? "Still more? You were busy." : "And now, the fine print…"),
         body: () => `<div class="small-label">everything else we counted</div>${list(chunk)}`,
       });
@@ -147,7 +159,9 @@
     const top3 = stats.slice(0, 3);
 
     let hl = [];
-    for (let i = 1; i <= 6; i++) if (d.has("highlight_" + i)) hl.push([d.s("highlight_" + i), d.s(`highlight_${i}_detail`)]);
+    // meaning without the "— counted in #channel" tail (the detail already says where)
+    const meaningOf = (i) => d.s(`highlight_${i}_meaning`).split(" — counted in ")[0];
+    for (let i = 1; i <= 6; i++) if (d.has("highlight_" + i)) hl.push([d.s("highlight_" + i), d.s(`highlight_${i}_detail`), meaningOf(i)]);
     let hlLabel = "where you beat everyone";
     if (!hl.length) {   // tiny / tied servers: fall back to the top stats
       hlLabel = "your year in numbers";
@@ -167,16 +181,18 @@
     return `<div class="holo-wrap"><div class="holo-card" id="holoCard">
       <div class="hc">
         <div class="hc-head">${av}<div class="hc-name"><b>${esc(name)}</b><span>${esc(META.period)} wrapped${META.server ? " · " + esc(META.server) : ""}</span></div></div>
-        ${d.has("persona") ? `<div class="hc-persona"><span class="lbl">you are</span><b>${esc(d.s("persona"))}</b></div>` : ""}
-        ${d.has("vibe") ? `<div class="hc-vibe">“${esc(d.s("vibe"))}”</div>` : ""}
+        ${d.has("vibe")
+          ? `<div class="hc-persona is-vibe${d.s("vibe").length > 22 ? " long" : ""}"><span class="lbl">your vibe</span><b>“${rich(d.s("vibe"))}”</b></div>`
+          : d.has("persona") ? `<div class="hc-persona"><span class="lbl">you are</span><b>${esc(d.s("persona"))}</b></div>` : ""}
         ${top3.length ? `<div class="hc-stats" style="--n:${top3.length}">${top3.map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("")}</div>` : ""}
-        ${hl.length ? `<div class="hc-hl"><span class="lbl">${hlLabel}</span><ol>${hl.map(([h, x]) => `<li><b>${esc(h)}</b><span>${esc(x || "")}</span></li>`).join("")}</ol></div>` : ""}
+        ${hl.length ? `<div class="hc-hl"><span class="lbl">${hlLabel}</span><ol>${hl.map(([h, x, m]) =>
+          `<li><b>${rich(h)}</b><span>${rich(x || "")}</span>${m ? `<em class="mean">${esc(m)}</em>` : ""}</li>`).join("")}</ol></div>` : ""}
         <div class="hc-cols">
-          <div>${people.length ? `<span class="lbl">your people</span><ol>${people.map((p, i) => `<li><span class="num">${i + 1}</span>${esc(p)}</li>`).join("")}</ol>` : ""}</div>
+          <div>${people.length ? `<span class="lbl">your people</span><ol>${people.map((p, i) => `<li><span class="num">${i + 1}</span>${rich(p)}</li>`).join("")}</ol>` : ""}</div>
           <div>
-            ${d.has("top_channel_1") ? `<span class="lbl">top channel</span><span class="v">${esc(d.s("top_channel_1"))}</span>` : ""}
-            ${emojis ? `<span class="lbl">top emoji</span><span class="v">${esc(emojis)}</span>` : ""}
-            ${d.has("catchphrase") ? `<span class="lbl">catchphrase</span><span class="v">“${esc(d.s("catchphrase"))}”</span>` : ""}
+            ${d.has("top_channel_1") ? `<span class="lbl">top channel</span><span class="v">${rich(d.s("top_channel_1"))}</span>` : ""}
+            ${emojis ? `<span class="lbl">top emoji</span><span class="v">${rich(emojis)}</span>` : ""}
+            ${d.has("catchphrase") ? `<span class="lbl">catchphrase</span><span class="v">“${rich(d.s("catchphrase"))}”</span>` : ""}
           </div>
         </div>
       </div>
@@ -233,14 +249,25 @@
       splitWords($(".teaser h2", el));
       $$(".reveal > *", el).forEach((c, k) => c.style.setProperty("--k", k));
       $$(".tile", el).forEach((t, k) => t.style.setProperty("--t", k));
-      const items = $$(".tile, .ranked li, .emo, .day, .era, .trophies span, .fine dt", el).length;
-      const dur = def.dur || (def.finale ? 9000 : TEASER + 4600 + Math.min(4200, items * 230));
+      const items = $$(".tile, .ranked li, .emo, .day, .era, .trophies > span, .fine dt", el).length;
+      const teaser = clamp(900 + wordCount($(".teaser h2", el)) * WORD_MS, TEASER, TEASER_MAX);
+      const body = clamp(SETTLE_MS + wordCount($(".reveal", el)) * WORD_MS + items * ITEM_MS, BODY_MIN, BODY_MAX);
+      const dur = Math.max(def.dur || 0, teaser + body);
       scenesEl.appendChild(el);
-      return { def, el, dur, revealed: false, counts: [] };
+      return { def, el, dur, teaser, revealed: false, counts: [] };
     });
 
     barsEl.innerHTML = story.map(() => "<i><b></b></i>").join("");
     barsEl.setAttribute("aria-valuemax", String(story.length));
+  }
+
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  // Words a person actually reads — skips lone rank digits ("1", "2."), emoji and decorative symbols.
+  function wordCount(el) {
+    if (!el) return 0;
+    const parts = [], walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) parts.push(walk.currentNode.nodeValue);   // "271" + "people" stay two words
+    return parts.join(" ").split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w) && !/^\d\.?$/.test(w)).length;
   }
 
   function splitWords(el) {
@@ -387,9 +414,9 @@
     const sc = story[cur];
     if (running && sc && progress) {
       const t = progress.currentTime || 0;
-      if (!sc.revealed && t >= TEASER) reveal(sc);
-      if (sc.revealed) updateCounts(sc, t - TEASER);
-      if (sc.revealed && !sc.blobP && t - TEASER > 2900 && !held) precapture(sc);
+      if (!sc.revealed && t >= sc.teaser) reveal(sc);
+      if (sc.revealed) updateCounts(sc, t - sc.teaser);
+      if (sc.revealed && !sc.blobP && t - sc.teaser > 2900 && !held) precapture(sc);
     }
     requestAnimationFrame(tick);
   }
@@ -657,6 +684,7 @@
     try {
       const d = await loadPerson(code);
       try { await document.fonts.ready; } catch { /* ignore */ }
+      try { if (window.WrappedEmoji) await window.WrappedEmoji.ready; } catch { /* emoji index is optional */ }
       buildStory(d);
       const url = new URL(location.href);
       url.searchParams.set("code", code);

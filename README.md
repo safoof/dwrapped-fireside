@@ -18,7 +18,10 @@ A static website, with no build step and no server code. Each person opens the s
 | `assets/style.css` | themes, aurora gradients, grain, kinetic type, the holo card |
 | `data/meta.json` | server name + year (written by the publish step) |
 | `data/server.csv` | server-wide numbers (written by the publish step) |
-| `data/u/<CODE>.csv` | one person's stats, with a header row and one value row (written by the publish step) |
+| `data/u/<CODE>.csv` | one person's stats, with a header row and one value row (written by the publish step). Award highlights carry their own meaning (`highlight_N_meaning`, `server_awards_meaning`), shown as subtitles in the finale and the awards scene |
+| `data/key.json` | tiny map of column → one-line meaning (~20 KB, no personal data), used as subtitles in the "fine print" scenes |
+| `emojis/<id>.png\|gif`, `emojis/index.json` | images of the custom Discord emojis that appear in the published stats (copied by the publish step from the bot's emoji cache) |
+| `assets/emoji.js` | turns `<:name:id>` / `<a:name:id>` tokens in the CSVs into inline images (local file first, Discord's CDN as a fallback) |
 | `robots.txt`, `<meta name="robots" content="noindex">` | asks search engines not to index the site |
 | `.nojekyll` | tells GitHub Pages to serve files as they are |
 
@@ -36,7 +39,7 @@ From the `wrapped/` app, after you generate the Wrapped:
   python3 app.py publish --year 2026 --site ../dwrapped-fireside --quotes  # also publish quotes & links
   ```
 
-Publishing replaces `data/u/`, `data/server.csv` and `data/meta.json`. The code-to-person list is saved **privately** next to the wrapped outputs (`site_codes.csv`), never in this repo. DM each person their code.
+Publishing replaces `data/u/`, `data/server.csv`, `data/meta.json`, `data/key.json` and `emojis/`. The code-to-person list is saved **privately** next to the wrapped outputs (`site_codes.csv`), never in this repo. DM each person their code.
 
 ## Preview locally
 

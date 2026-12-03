@@ -1,7 +1,7 @@
 {
-  "server": "Demo Server",
+  "server": "FIRESIDE",
   "period": "2026",
-  "people": 7,
-  "published_at": "2026-12-02T16:47:20",
-  "quotes_included": true
+  "people": 10,
+  "published_at": "2026-12-03T16:43:45",
+  "quotes_included": false
 }

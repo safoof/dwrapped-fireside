@@ -14,6 +14,8 @@
   // keep color emoji in full color inside gradient (background-clip:text) headings
   const EMOJI_RE = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u20E3|[\u{1F3FB}-\u{1F3FF}]|\u200D(?:\p{Extended_Pictographic}))*/gu;
   const emo = (html) => html.replace(EMOJI_RE, '<span class="ej">$&</span>');
+  // escape + render custom Discord emoji tokens (<:name:id>) as images (see emoji.js)
+  const rich = (s) => (window.WrappedEmoji ? window.WrappedEmoji.rich(s) : emo(esc(s)));
   const fmt = (n) => (n == null ? "" : Number(n).toLocaleString("en-US", { maximumFractionDigits: 1 }));
   const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
   const MONTH_NAMES = { Jan: "January", Feb: "February", Mar: "March", Apr: "April", May: "May", Jun: "June", Jul: "July", Aug: "August", Sep: "September", Oct: "October", Nov: "November", Dec: "December" };
@@ -28,18 +30,18 @@
   // ---------------------------------------------------------------- building blocks
   const big = (value, label, opts = {}) => {
     const num = typeof value === "number" ? value : null;
-    const shown = num != null ? `<span data-count="${num}" data-decimals="${opts.decimals || 0}">${fmt(num)}</span>${opts.suffix || ""}` : emo(esc(value));
+    const shown = num != null ? `<span data-count="${num}" data-decimals="${opts.decimals || 0}">${fmt(num)}</span>${opts.suffix || ""}` : rich(value);
     return `<div class="big holo ${opts.size || ""}">${shown}</div>${label ? `<div class="big-label">${label}</div>` : ""}`;
   };
   const line = (html, cls = "") => `<p class="line ${cls}">${html}</p>`;
   const badge = (html) => html ? `<div class="badge">${html}</div>` : "";
   const tiles = (items) => {
     const ok = items.filter(([, v]) => v !== "" && v != null);
-    return ok.length ? `<div class="tiles">${ok.map(([k, v]) => `<div class="tile"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join("")}</div>` : "";
+    return ok.length ? `<div class="tiles">${ok.map(([k, v]) => `<div class="tile"><b>${rich(v)}</b><span>${esc(k)}</span></div>`).join("")}</div>` : "";
   };
   const ranked = (rows, unit) => {
     const ok = rows.filter((r) => r.name);
-    return `<ol class="ranked">${ok.map((r, i) => `<li style="--i:${i}"><span class="pos">${i + 1}</span><span class="nm">${emo(esc(r.name))}</span>${r.value !== "" && r.value != null ? `<span class="val">${esc(fmt(r.value))}${unit ? " " + unit : ""}</span>` : ""}</li>`).join("")}</ol>`;
+    return `<ol class="ranked">${ok.map((r, i) => `<li style="--i:${i}"><span class="pos">${i + 1}</span><span class="nm">${rich(r.name)}</span>${r.value !== "" && r.value != null ? `<span class="val">${esc(fmt(r.value))}${unit ? " " + unit : ""}</span>` : ""}</li>`).join("")}</ol>`;
   };
   const listOf = (d, prefix, countSuffix) => {
     const out = [];
@@ -49,12 +51,12 @@
     }
     return out;
   };
-  const quote = (text, meta) => text ? `<blockquote class="quote"><p>${esc(text)}</p>${meta ? `<cite>${esc(meta)}</cite>` : ""}</blockquote>` : "";
+  const quote = (text, meta) => text ? `<blockquote class="quote"><p>${rich(text)}</p>${meta ? `<cite>${esc(meta)}</cite>` : ""}</blockquote>` : "";
   const pct = (v) => (v == null ? "" : `${fmt(v)}%`);
   const safeUrl = (u) => (/^https:\/\//i.test(u || "") ? u : "");
   const link = (url, label) => safeUrl(url) ? `<a class="lnk" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>` : "";
   const topPct = (s) => (s ? s.replace(/^top /i, "Top ") : "");
-  const emojiRow = (items) => `<div class="emoji-row">${items.filter((x) => x.name).map((x, i) => `<div class="emo" style="--i:${i}"><span class="e">${esc(x.name)}</span><span class="c">${esc(fmt(x.value))}</span></div>`).join("")}</div>`;
+  const emojiRow = (items) => `<div class="emoji-row">${items.filter((x) => x.name).map((x, i) => `<div class="emo" style="--i:${i}"><span class="e">${rich(x.name)}</span><span class="c">${esc(fmt(x.value))}</span></div>`).join("")}</div>`;
 
   function monthChart(d) {
     const vals = MONTHS.map((m) => d.n("messages_" + m) || 0);
@@ -166,7 +168,7 @@
       intro: () => "A day in your chat life…",
       body: (d) => `<div class="day-grid">${[["morning", "🌅"], ["afternoon", "☀️"], ["evening", "🌆"], ["night", "🌙"]].map(([p, icon], i) =>
         `<div class="day" style="--i:${i}"><div class="day-h">${icon} ${p}</div><b>${pct(d.n(p + "_pct"))}</b>
-         <span>${esc(d.s(p + "_top_channel"))}</span><span class="e">${esc(d.s(p + "_top_emoji"))}</span></div>`).join("")}</div>`,
+         <span>${esc(d.s(p + "_top_channel"))}</span><span class="e">${rich(d.s(p + "_top_emoji"))}</span></div>`).join("")}</div>`,
     },
     {
       id: "calendar", theme: "gold", uses: ["messages_jan", "messages_feb", "messages_mar", "messages_apr", "messages_may", "messages_jun", "messages_jul", "messages_aug", "messages_sep", "messages_oct", "messages_nov", "messages_dec", "most_active_month", "most_active_month_messages", "quietest_month", "most_active_weekday", "most_active_weekday_messages"],
@@ -273,7 +275,7 @@
       intro: () => "You were pretty expressive this year…",
       body: (d) => `${d.has("emojis_in_messages") ? big(d.n("emojis_in_messages"), "emojis used in your messages!") : ""}
         ${d.has("top_emoji_1") ? `<div class="small-label">overall favorites</div>${emojiRow(listOf(d, "top_emoji", "count"))}` : ""}
-        ${d.has("top_text_emoji_1") ? `<div class="small-label">typed in your messages</div><div class="chips">${listOf(d, "top_text_emoji", "count").map((x) => `<span>${esc(x.name)} ×${esc(fmt(x.value))}</span>`).join("")}</div>` : ""}
+        ${d.has("top_text_emoji_1") ? `<div class="small-label">typed in your messages</div><div class="chips">${listOf(d, "top_text_emoji", "count").map((x) => `<span>${rich(x.name)} ×${esc(fmt(x.value))}</span>`).join("")}</div>` : ""}
         ${d.n("custom_emoji_pct") > 0 ? line(`${pct(d.n("custom_emoji_pct"))} of them were custom server emojis.`, "dim small") : d.has("custom_emoji_pct") ? line("0% custom server emojis. A purist.", "dim small") : ""}`,
     },
     {
@@ -315,7 +317,7 @@
       id: "signature", theme: "ocean", uses: ["signature_phrase_*", "signature_word_*"], when: (d) => d.has("signature_phrase_1") || d.has("signature_word_1"),
       intro: () => "Some things only <i>you</i> say…",
       body: (d) => `${d.has("signature_phrase_1") ? `<div class="small-label">signature phrases</div><ol class="ranked">${[1, 2, 3, 4, 5].filter((i) => d.has("signature_phrase_" + i)).map((i, k) =>
-          `<li style="--i:${k}"><span class="pos">${k + 1}</span><span class="nm">“${esc(d.s("signature_phrase_" + i))}”</span><span class="val">${esc(fmt(d.n(`signature_phrase_${i}_count`)))}× · ${esc(d.s(`signature_phrase_${i}_vs_server`))}</span></li>`).join("")}</ol>` : ""}
+          `<li style="--i:${k}"><span class="pos">${k + 1}</span><span class="nm">“${rich(d.s("signature_phrase_" + i))}”</span><span class="val">${esc(fmt(d.n(`signature_phrase_${i}_count`)))}× · ${esc(d.s(`signature_phrase_${i}_vs_server`))}</span></li>`).join("")}</ol>` : ""}
         ${d.has("signature_word_1") ? `<div class="small-label">words that are basically yours</div><div class="chips">${listOf(d, "signature_word", "count").map((w) => `<span>${esc(w.name)} <small>×${esc(fmt(w.value))}</small></span>`).join("")}</div>` : ""}`,
     },
     {
@@ -329,7 +331,7 @@
       id: "laughs", theme: "gold", uses: ["laughs", "favorite_laugh", "favorite_laugh_count", "laughs_received", "laughs_received_rank"], when: (d) => d.has("laughs") || d.has("laughs_received"),
       intro: (d) => d.s("favorite_laugh") === "💀" ? "You died laughing. Repeatedly." : "Something was always funny…",
       body: (d) => `${d.has("laughs") ? big(d.n("laughs"), "times you laughed") : ""}
-        ${d.has("favorite_laugh") ? line(`Signature laugh: <b class="xl-inline">${esc(d.s("favorite_laugh"))}</b> (${fmt(d.n("favorite_laugh_count"))}×)`) : ""}
+        ${d.has("favorite_laugh") ? line(`Signature laugh: <b class="xl-inline">${rich(d.s("favorite_laugh"))}</b> (${fmt(d.n("favorite_laugh_count"))}×)`) : ""}
         ${d.n("laughs_received") > 0 ? badge(`You made people laugh <b>${fmt(d.n("laughs_received"))} times</b>${d.s("laughs_received_rank") === "1" ? " — the server's #1 class clown 🤡" : d.has("laughs_received_rank") ? ` · #${esc(d.s("laughs_received_rank"))} on the server` : ""}`) : ""}`,
     },
     {
@@ -420,30 +422,55 @@
         ${tiles([["calls joined", fmt(d.n("voice_sessions"))], ["longest call", d.has("longest_voice_session_hours") ? `${d.s("longest_voice_session_hours")} h` : ""], ["favorite channel", d.s("top_voice_channel")]])}`,
     },
     {
-      id: "awards", theme: "gold", uses: ["server_awards", "server_awards_count", "podium_finishes"], when: (d) => d.has("server_awards") || d.has("podium_finishes"),
+      id: "awards", theme: "gold", uses: ["server_awards", "server_awards_meaning", "server_awards_count", "podium_finishes"], when: (d) => d.has("server_awards") || d.has("podium_finishes"),
       intro: (d) => d.n("server_awards_count") > 0 ? "The results are in… 🏆" : "You made the podium…",
       body: (d) => `${d.n("server_awards_count") > 0 ? `${big(d.n("server_awards_count"), `server award${d.n("server_awards_count") === 1 ? "" : "s"} won`)}
-        <div class="trophies">${d.s("server_awards").split(";").map((a, i) => a.trim() && `<span style="--i:${i}">🏆 ${esc(a.trim())}</span>`).join("")}</div>` : ""}
-        ${d.has("podium_finishes") ? `<div class="small-label">podium finishes</div><div class="chips">${d.s("podium_finishes").split(";").map((a) => a.trim() && `<span>${esc(a.trim())}</span>`).join("")}</div>` : ""}`,
+        ${(() => {
+          // "what it measures — counted in #general": show the measure per award, the channel once
+          const raw = d.s("server_awards_meaning").split(";").map((m) => m.trim());
+          const where = [...new Set(raw.map((m) => (m.split(" — counted in ")[1] || "").trim()).filter(Boolean))];
+          const means = raw.map((m) => m.split(" — counted in ")[0]);
+          const awards = d.s("server_awards").split(";").map((a) => a.trim()).filter(Boolean);
+          const shown = awards.slice(0, 6);
+          return `<div class="trophies ${awards.length > 4 ? "dense" : ""}">${shown.map((a, i) =>
+            `<span style="--i:${i}">🏆 ${esc(a)}${means[i] ? `<small>${esc(means[i])}</small>` : ""}</span>`).join("")}`
+            + (awards.length > shown.length ? `<span>+${awards.length - shown.length} more</span>` : "") + `</div>`
+            + (where.length === 1 ? line(`most awards only count ${esc(where[0])}`, "dim small") : "");
+        })()}` : ""}
+        ${d.has("podium_finishes") ? (() => {
+          const pods = d.s("podium_finishes").split(";").map((a) => a.trim()).filter(Boolean);
+          const dense = pods.length > 3 || d.n("server_awards_count") > 3;
+          const max = d.n("server_awards_count") > 3 ? 4 : 8;
+          const shown = pods.slice(0, max);
+          return `<div class="small-label">podium finishes</div><div class="chips ${dense ? "dense" : ""}">${shown.map((a) => `<span>${esc(a)}</span>`).join("")}`
+            + (pods.length > shown.length ? `<span>+${pods.length - shown.length} more</span>` : "") + `</div>`;
+        })() : ""}`,
     },
     {
-      id: "persona", theme: "aurora", uses: ["persona", "persona_description", "persona_reason", "persona_runner_up"], when: (d) => d.has("persona"),
+      // When an AI vibe was written, the vibe scene below is the "you are" moment instead.
+      id: "persona", theme: "aurora", uses: ["persona", "persona_description", "persona_reason", "persona_runner_up"], when: (d) => d.has("persona") && !d.has("vibe"),
       intro: () => "After all that, we know exactly who you are.",
       body: (d) => `<div class="small-label">you are</div>${big(d.s("persona"), "", { size: "lg" })}
         ${line(esc(d.s("persona_description")))}${d.has("persona_reason") ? badge(esc(d.s("persona_reason"))) : ""}
         ${d.has("persona_runner_up") ? line(`(runner-up: ${esc(d.s("persona_runner_up"))})`, "dim small") : ""}`,
     },
     {
-      id: "vibe", theme: "holo", uses: ["vibe", "vibe_reason", "vibe_alternates"], when: (d) => d.has("vibe"),
-      intro: () => "We asked an AI to read your year and sum you up in a few words…",
-      body: (d, m) => `<div class="small-label">your ${esc(m.period)} vibe</div>${big(`“${d.s("vibe")}”`, "", { size: "md" })}
+      id: "vibe", theme: "holo", when: (d) => d.has("vibe"),
+      uses: ["vibe", "vibe_reason", "vibe_alternates", "persona", "persona_description", "persona_reason", "persona_runner_up"],
+      intro: () => "After all that, we had an AI read your whole year. The verdict…",
+      body: (d, m) => {
+        const onPaper = [d.s("persona_description"), d.s("persona_reason"),
+          d.has("persona_runner_up") ? `runner-up: ${d.s("persona_runner_up")}` : ""].filter(Boolean).join(" · ");
+        return `<div class="small-label">your ${esc(m.period)} vibe</div>${big(`“${d.s("vibe")}”`, "", { size: "md" })}
         ${d.has("vibe_reason") ? line(esc(d.s("vibe_reason")), "small") : ""}
-        ${d.has("vibe_alternates") ? line(`also considered: ${esc(d.s("vibe_alternates"))}`, "dim small") : ""}`,
+        ${d.has("vibe_alternates") ? line(`also considered: ${esc(d.s("vibe_alternates"))}`, "dim small") : ""}
+        ${d.has("persona") ? badge(`by the numbers: ${esc(d.s("persona"))}`) + (onPaper ? line(esc(onPaper), "dim small") : "") : ""}`;
+      },
     },
   ];
 
   // Columns that power the finale (also counted as "used").
   const FINALE_USES = ["highlight_*", "wrapped_summary"];
 
-  window.WRAPPED_SCENES = { SCENES, FINALE_USES, helpers: { esc, fmt, big, line, badge, tiles, ranked, listOf, quote, pct, emojiRow, pick } };
+  window.WRAPPED_SCENES = { SCENES, FINALE_USES, helpers: { esc, rich, fmt, big, line, badge, tiles, ranked, listOf, quote, pct, emojiRow, pick } };
 })();

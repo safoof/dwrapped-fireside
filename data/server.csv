@@ -1,66 +1,74 @@
 statistic,value
-server_name,Demo Server
+server_name,FIRESIDE
 period,2026
-timezone,UTC
-total_messages,9268
-total_words,42095
-total_reactions,18366
-active_members,7
-busiest_day,2026-09-17
-busiest_day_messages,51
+timezone,America/New_York
+total_messages,370882
+total_words,1864817
+total_reactions,64067
+active_members,571
+main_channel,#🫟│general
+busiest_day,2026-03-23
+busiest_day_messages,5044
 busiest_month,Mar
-emoji_of_the_year_1,👍
-emoji_of_the_year_1_count,5034
-emoji_of_the_year_2,💀
-emoji_of_the_year_2_count,2723
-emoji_of_the_year_3,🥰
-emoji_of_the_year_3_count,2591
-top_channel_1,#general
-top_channel_1_messages,3205
-top_channel_2,#gaming
-top_channel_2_messages,2282
-top_channel_3,#memes
-top_channel_3_messages,1635
-top_chatter_1,Jordan
-top_chatter_1_messages,2885
-top_chatter_2,Maya
-top_chatter_2_messages,1934
-top_chatter_3,Alex
-top_chatter_3_messages,1859
-most_mentioned_1,Maya
-most_mentioned_1_count,444
-most_mentioned_2,Alex
-most_mentioned_2_count,415
-most_mentioned_3,Jordan
-most_mentioned_3_count,328
-most_reacted_message,lol Priya is so real for that
-most_reacted_message_by,Maya
-most_reacted_message_reactions,13
-most_reacted_message_link,https://discord.com/channels/1/2001/1495770385612809324
-award: Top Yapper,Jordan
-award: Highest Power Level,Jordan
-award: Hype Machine,Riley
-award: Crowd Favorite,Jordan
-award: Class Clown,Jordan
-award: Main Character,Maya
-award: Night Owl,Jordan
-award: Early Bird,Maya
-award: Meme Lord,Sam
-award: GIF Lord,Sam
-award: Link Curator,Priya
-award: Server DJ,Priya
-award: LOUDEST MEMBER,Alex
-award: The Novelist,Theo
-award: Streak Champion,Alex
-award: Conversation Starter,Alex
-award: Chat Killer,Alex
-award: Double Texter,Jordan
-award: Ray of Sunshine,Maya
-award: Speed Demon,Priya
-award: Emoji Enthusiast,Jordan
-award: Ratio King,Maya
-award: Bot Whisperer,Priya
-award: The Perfectionist,Sam
-award: Hall of Famer,Jordan
-award: Voice Chat Landlord,Jordan
-award: Wordsmith,Theo
+emoji_of_the_year_1,😭
+emoji_of_the_year_1_count,25798
+emoji_of_the_year_2,🔥
+emoji_of_the_year_2_count,6921
+emoji_of_the_year_3,❤️
+emoji_of_the_year_3_count,3937
+top_channel_1,#🫟│general
+top_channel_1_messages,361973
+top_channel_2,#👾│gaming
+top_channel_2_messages,1071
+top_channel_3,#🧢│fashion
+top_channel_3_messages,919
+top_chatter_1,Dev
+top_chatter_1_messages,46128
+top_chatter_2,kikki
+top_chatter_2_messages,26768
+top_chatter_3,Safoof
+top_chatter_3_messages,22040
+most_mentioned_1,Dev
+most_mentioned_1_count,18829
+most_mentioned_2,kikki
+most_mentioned_2_count,11178
+most_mentioned_3,Safoof
+most_mentioned_3_count,9962
+most_reacted_message_by,Safoof
+most_reacted_message_reactions,133
+award: Top Yapper,Dev
+award: Highest Power Level,Dev
+award: Hype Machine,nj🧟♂
+award: Crowd Favorite,Dev
+award: Class Clown,nj🧟♂
+award: Main Character,Dev
+award: Night Owl,Soap
+award: Early Bird,Zeen😈
+award: Meme Lord,nj🧟♂
+award: GIF Lord,nj🧟♂
+award: Link Curator,Dev
+award: Server DJ,Dev
+award: The Inquisitor,Dev
+award: LOUDEST MEMBER,AUTHORITY
+award: The Novelist,Sayori (tufbyte)
+award: Streak Champion,Ray
+award: Social Butterfly,Dev
+award: Conversation Starter,Dev
+award: Chat Killer,"Bart Octane, Cody, Zakk"
+award: Double Texter,Dev
+award: Sailor Mouth,Safoof
+award: Most Polite,Dev
+award: Ray of Sunshine,"Buttkisser9000, ControlledChaos, Mat"
+award: Speed Demon,Table?
+award: Emoji Enthusiast,Badgyal420
+award: Ratio King,Safoof
+award: Bot Whisperer,Dev
+award: Thread Weaver,Kaytea
+award: The Perfectionist,froge
+award: Wordsmith,Dev
+award: Gaming MVP,Dev
+award: Fashion MVP,Punished_treph
+award: Music MVP,Dev
+award: FM BOT MVP,Dev
+award: Outdoors MVP,Dev
+award: Food MVP,Dev
