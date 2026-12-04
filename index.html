@@ -4,64 +4,88 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#0b0620">
+  <meta name="theme-color" content="#0a0a0c">
   <title>Discord Wrapped</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2357F287'/%3E%3Cstop offset='.5' stop-color='%235865F2'/%3E%3Cstop offset='1' stop-color='%23EB459E'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='28' fill='url(%23g)'/%3E%3Cpath d='M32 4a28 28 0 0 1 0 56z' fill='%230b0620' opacity='.55'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" crossorigin="anonymous"
-        href="https://fonts.googleapis.com/css2?family=Anybody:ital,wdth,wght@0,50..150,100..900;1,50..150,100..900&family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="icon" href="assets/kit/svg/logo-mark.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/kit/fonts/unbounded-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/kit/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/kit/fonts/inter-tight-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/kit/fonts/fonts.css">
+  <link rel="stylesheet" href="assets/kit/tokens.css">
   <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/scenes.css">
+  <link rel="stylesheet" href="assets/finale.css">
 </head>
-<body class="theme-midnight">
-  <!-- ambient, blurred, reflective backdrop that follows the current scene's colors -->
-  <div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
-
+<body class="fs-accent-vermilion">
   <main class="shell">
-    <div class="stage" id="stage">
-      <!-- START -->
-      <section class="scene start theme-aurora is-active" id="start">
-        <div class="bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-        <div class="shapes" aria-hidden="true">
-          <svg class="star" viewBox="0 0 100 100"><path d="M50 0 61 35 97 30 68 52 85 85 50 66 15 85 32 52 3 30 39 35Z"/></svg>
-          <div class="ring"></div>
-          <div class="marquee"><div><span>WRAPPED ✦ WRAPPED ✦ WRAPPED ✦ WRAPPED ✦&nbsp;</span><span>WRAPPED ✦ WRAPPED ✦ WRAPPED ✦ WRAPPED ✦&nbsp;</span></div></div>
-        </div>
-        <div class="grain" aria-hidden="true"></div>
-        <div class="content start-content">
-          <div class="kicker" id="startServer">discord wrapped</div>
-          <h1 class="start-title"><span>Your</span><span class="yr holo" id="startYear">2026</span><span>Wrapped</span></h1>
-          <p class="start-sub" id="startSub">Enter the code you were sent to unwrap your year.</p>
-          <form class="code-form" id="codeForm" autocomplete="off">
-            <label class="sr" for="code">Your code</label>
-            <input id="code" name="code" inputmode="text" autocapitalize="characters" spellcheck="false"
-                   placeholder="XXXX-XXXX" maxlength="9" aria-describedby="codeMsg">
-            <button type="submit" class="go" id="goBtn">Unwrap <span aria-hidden="true">→</span></button>
-            <p class="code-msg" id="codeMsg" role="status" aria-live="polite"></p>
-          </form>
-        </div>
-      </section>
-
-      <!-- STORY (scenes injected by story.js) -->
-      <div class="scenes" id="scenes" aria-live="polite"></div>
-      <div class="wipe no-capture" id="wipe" aria-hidden="true"></div>
-
-      <div class="ui no-capture" id="ui" hidden>
-        <div class="bars" id="bars" role="progressbar" aria-label="Story progress"></div>
-        <div class="topbar">
-          <span class="where" id="where"></span>
-          <button class="icon" id="pauseBtn" aria-label="Pause">❚❚</button>
-          <button class="icon" id="closeBtn" aria-label="Close">✕</button>
-        </div>
-        <div class="hint" id="tapHint">tap → next · ← tap back · hold to pause</div>
+    <!-- above the ticket: progress, counter, pause, close -->
+    <div class="ui no-capture" id="ui" hidden>
+      <div class="bars" id="bars" role="progressbar" aria-label="Story progress"></div>
+      <div class="topbar">
+        <span class="where" id="where" aria-live="off"></span>
+        <button class="icon" id="pauseBtn" type="button" aria-label="Pause"></button>
+        <button class="icon" id="closeBtn" type="button" aria-label="Close">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9l-9 9" fill="none" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
       </div>
     </div>
 
+    <div class="stage" id="stage">
+      <!-- START: a blank ticket. The code goes in the stub. -->
+      <section class="scene start fs-ticket fs-accent-vermilion is-active" id="start" aria-label="Enter your code">
+        <div class="fs-layer fs-backdrop"></div>
+        <div class="fs-layer fs-glass"></div>
+        <div class="fs-layer fs-hero fs-hero--v0"></div>
+        <div class="fs-layer fs-sheen"></div>
+        <div class="fs-layer fs-grain"></div>
+        <div class="fs-layer fs-perforation"></div>
+        <header class="fs-head">
+          <p class="fs-title" id="startTitle">Fireside</p>
+          <p class="fs-subtitle" id="startYear">Recap</p>
+        </header>
+        <div class="fs-body">
+          <h1 class="fs-name">Your recap</h1>
+          <section>
+            <span class="fs-label">This ticket admits one</span>
+            <p class="fs-quote" id="startSub">Your year, one ticket at a time.</p>
+          </section>
+        </div>
+        <form class="fs-stub start-stub" id="codeForm" autocomplete="off">
+          <div class="fs-stub__col start-code">
+            <label class="fs-label" for="code">Enter the code you were sent</label>
+            <div class="start-row">
+              <input id="code" name="code" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false"
+                     placeholder="XXXX-XXXX" maxlength="9" aria-describedby="codeMsg">
+              <button type="submit" class="go" id="goBtn">Open <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+        </form>
+        <p class="fs-fineprint"><span class="code-msg" id="codeMsg" role="status" aria-live="polite"></span><span class="start-fine">Codes look like ABCD-1234. Non-transferable, deeply appreciated.</span></p>
+        <div class="fs-layer fs-edge"></div>
+        <div class="fs-layer fs-grain fs-grain--top"></div>
+      </section>
+
+      <!-- STORY: one ticket per scene, injected by story.js -->
+      <div class="scenes" id="scenes" aria-live="polite"></div>
+    </div>
+
+    <!-- below the ticket: actions + the 12 accents -->
     <div class="actions no-capture" id="actions" hidden>
-      <div class="swatches" id="swatches" hidden></div>
-      <button class="act" id="copyBtn"><span aria-hidden="true">⧉</span> Copy image</button>
-      <button class="act" id="shareBtn" hidden><span aria-hidden="true">↗</span> Share</button>
-      <button class="act" id="replayBtn" hidden aria-label="Replay"><span aria-hidden="true">↺</span><span class="btn-lbl"> Replay</span></button>
+      <div class="action-row">
+        <button class="act act--primary" id="copyBtn" type="button">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="2"/><path d="M11 5V4a1.5 1.5 0 0 0-1.5-1.5h-5A1.5 1.5 0 0 0 3 4v5A1.5 1.5 0 0 0 4.5 10.5H5"/></svg>
+          Copy image
+        </button>
+        <button class="act" id="shareBtn" type="button" hidden>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2.5M5 5.2 8 2.3l3 2.9M4 8H3.5v5.5h9V8H12"/></svg>
+          Share
+        </button>
+        <button class="act" id="replayBtn" type="button" hidden aria-label="Replay">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8"/></svg>
+          <span class="btn-lbl">Replay</span>
+        </button>
+      </div>
+      <div class="swatches" id="swatches" role="group" aria-label="Ticket colour" hidden></div>
     </div>
   </main>
 

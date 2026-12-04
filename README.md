@@ -6,22 +6,25 @@ Part 3 of the Discord Wrapped pipeline:
 bot/ (export history)  →  wrapped/ (compute stats, per-person CSVs)  →  dwrapped-fireside/ (this repo, GitHub Pages)
 ```
 
-A static website, with no build step and no server code. Each person opens the site and types the code they were sent (e.g. `K7QM-3XPA`). They then watch their year as a Spotify-Wrapped-style story: about 40 animated scenes, each with a teaser line and then the stat reveal, ending on a holographic summary card. You can tap through, hold to pause, and copy every scene as an image.
+A static website, with no build step and no server code. Each person opens the site and types the code they were sent (e.g. `K7QM-3XPA`). They then watch their year as a Spotify-Wrapped-style story: about 40 scenes, each with a teaser line and then the stat reveal, ending on a shareable summary ticket. You can tap through, hold to pause, and copy every scene as an image.
+
+**The look** follows the [Fireside Recap design kit](https://tracksuitdev90.github.io/firesiderecap/design-kit/): every scene is one glass admission ticket (1000 × 1440 card pixels, perforation, stub, scalloped foot) with the member's hypercolor field, film grain and one accent colour per person, picked from their code and changeable with the 12 swatches under the ticket.
 
 ## What's in here
 
 | path | what it is |
 |---|---|
-| `index.html` | start screen (code entry) and the story stage |
-| `assets/scenes.js` | **the story**: every scene's teaser line, reveal layout, and which CSV columns it shows. Edit this to change the jokes |
-| `assets/story.js` | the player: loads the CSV, builds scenes, progress bars, tap/hold/keys, PNG capture and the finale card |
-| `assets/style.css` | themes, aurora gradients, grain, kinetic type, the holo card |
+| `index.html` | start screen (a blank ticket with the code entry in its stub) and the story stage |
+| `assets/scenes.js` | **the story**: every scene's teaser line, reveal layout, stub, fine print and which CSV columns it shows, plus the helpers that emit the ticket's components. The scene contract is documented at the top. Edit this to change the jokes |
+| `assets/story.js` | the player: loads the CSV, builds one ticket per scene, fits busy tickets, progress bars, tap/hold/keys, accents, PNG capture and the finale ticket |
+| `assets/style.css` | the ticket (layers, type, stub) and its components, built on the kit's tokens |
+| `assets/kit/` | vendored from the design kit: `tokens.css`, `fonts/` (woff2 + `fonts.css`), `textures/grain.png`, `tiles/tile-<accent>.png` (glass emoji tiles), `svg/` (ticket outline, perforation, squircle, logo mark) |
 | `data/meta.json` | server name + year (written by the publish step) |
 | `data/server.csv` | server-wide numbers (written by the publish step) |
 | `data/u/<CODE>.csv` | one person's stats, with a header row and one value row (written by the publish step). Award highlights carry their own meaning (`highlight_N_meaning`, `server_awards_meaning`), shown as subtitles in the finale and the awards scene |
 | `data/key.json` | tiny map of column → one-line meaning (~20 KB, no personal data), used as subtitles in the "fine print" scenes |
 | `emojis/<id>.png\|gif`, `emojis/index.json` | images of the custom Discord emojis that appear in the published stats (copied by the publish step from the bot's emoji cache) |
-| `assets/emoji.js` | turns `<:name:id>` / `<a:name:id>` tokens in the CSVs into inline images (local file first, Discord's CDN as a fallback) |
+| `assets/emoji.js` | renders unicode emoji as Twemoji (jsDelivr, native glyph as a fallback) and turns `<:name:id>` / `<a:name:id>` tokens in the CSVs into inline images (local file first, Discord's CDN as a fallback) |
 | `robots.txt`, `<meta name="robots" content="noindex">` | asks search engines not to index the site |
 | `.nojekyll` | tells GitHub Pages to serve files as they are |
 
@@ -70,7 +73,7 @@ To update it, re-publish from the wrapped app, then commit and push again.
 
 - **The site is public.** A code stops casual visitors, but it **is not security**. Anyone who browses the repo (or guesses a file name) can read every published CSV.
 - **Message quotes are off by default.** These include first, last, longest and most-reacted messages, plus links, GIFs and the soundtrack. Only publish with `--quotes` if everyone in the Wrapped is OK with it.
-- Avatars load from Discord's CDN. Nothing is sent anywhere else, except fonts from Google Fonts and the capture library from jsDelivr.
+- Avatars load from Discord's CDN. Nothing is sent anywhere else, except emoji images (Twemoji) and the capture library from jsDelivr. Fonts are self-hosted.
 
 ## Controls
 
@@ -80,19 +83,20 @@ To update it, re-publish from the wrapped app, then commit and push again.
 | pause | press and hold, the ❚❚ button, or Space |
 | copy the current scene as a PNG | **Copy image**. If the clipboard is blocked, it falls back to sharing on mobile or a download. Pressing `C` also works |
 | share | **Share** on phones. It uses the system share sheet |
-| finale colors | pick a swatch under the summary card, then copy |
+| ticket colour | pick one of the 12 swatches under the ticket. It recolours the whole story and is remembered for your code on this device |
 | exit | ✕ or Esc |
 
 Respects `prefers-reduced-motion`.
 
 ## Design notes
 
-- **Look.** It follows Spotify Wrapped's structure: one idea per screen, a teaser and then the reveal, oversized condensed numbers, and a shareable summary card. It uses Discord-flavoured palettes (blurple `#5865F2`, fuchsia `#EB459E`, green `#57F287`, yellow `#FEE75C`) and adds film grain so the gloss doesn't look plasticky. There's no Spotify branding.
-- **Motion.** The background is drifting gradient blobs, moved by `transform` only and never blurred. Other moving parts:
-  - spinning shapes and marquee bands
-  - word-by-word teaser reveals and count-up numbers that pop
-  - circle wipes from where you tapped
-  - shine sweeps and holographic gradient text
-- **Reflective finale.** The card has a color-dodge foil and a glare that follows the pointer. With no pointer, the light orbits on its own, and it uses the gyroscope on phones that allow it. On desktop the phone frame casts a mirrored reflection.
-- **Capture** uses [SnapDOM](https://github.com/zumerlab/snapdom) 3.9.0, with modern-screenshot 4.7.0 as a fallback. Each scene's PNG is pre-rendered after its reveal, so Copy and Share respond instantly. Each image includes a small `discord wrapped · <year> · <server>` wordmark.
-- **The monthly and hourly bar charts.** One series with neutral bars. The peak is in full ink and is the only bar with a direct label. Bars have rounded tops on a shared baseline with 2px gaps. Hover a bar for its exact value.
+- **Look.** Each scene is a Fireside Recap ticket: backdrop glows → glass → hero field (a hypercolor gradient in the member's hues whose composition changes per scene and drifts slowly; the hello and finale tickets use the avatar in accent duotone) → sheen → grain → type and stub → glass edge → top grain. Three voices: Unbounded for names and numbers, Inter Tight for labels and lists, Instrument Serif italic for anything said with feeling (teasers, quotes, commentary), JetBrains Mono for counts. One accent per ticket.
+- **Stub and fine print.** Below the perforation each ticket has three stub columns (a scene's own, or "Admit one" → name, "No." → scene number, "To be decided"), and the fine print along the foot explains the scene's main stat in plain English (from `data/key.json`).
+- **Fit.** Busy tickets scale down together: the body's card pixel is multiplied by a fit factor until it sits between the head and the perforation, so the ratios stay the same. On screen, small type (labels, counts, fine print) is floored at 10–10.5 px.
+- **Motion.** Teaser words rise in; on the reveal the teaser settles to the top of the body and the blocks, stub and fine print rise in; numbers count up. Tickets fly off the stack going forward and land back on top going back; the start ticket tears at the perforation; the finale prints in. All of it respects `prefers-reduced-motion`.
+- **Charts** are built from the kit's marks: columns of perforation dots with the peak in accent, and the 22 px dot grid.
+- **Capture** uses [SnapDOM](https://github.com/zumerlab/snapdom) 3.9.0, with modern-screenshot 4.7.0 as a fallback. The current ticket is cloned off-screen at the kit's native 1000 px width and exported as a 1000 × 1440 PNG of just the ticket: the silhouette is masked again on a canvas, so the corners, notches and scalloped foot are transparent. Each scene's PNG is pre-rendered after its reveal, so Copy and Share respond instantly.
+
+## Credits
+
+Design kit by tracksuitdev90 ([Fireside Recap](https://tracksuitdev90.github.io/firesiderecap/design-kit/)). Fonts (Unbounded, Inter Tight, Instrument Serif, JetBrains Mono) under the SIL Open Font License, via Fontsource. Emoji: [Twemoji](https://github.com/jdecked/twemoji), CC-BY 4.0.

@@ -1,0 +1,93 @@
+/* The finale — the shareable tickets. Core ticket + components live in style.css; this file only
+ * arranges kit elements for the two closing tickets (story.js: finaleDefs, fitNames, fitFinale):
+ *   .fin-wins-ticket  "Where you beat everyone" — every highlight as a stub-style callout
+ *   .fin-main         THE ticket, laid out like the kit's own card (name under the photo field)
+ */
+
+/* ------------------------------------------------------------------ the name (both tickets) */
+/* Kept on one line like the kit's headline: story.js shrinks it (--ns, down to 0.6 of 132 card px)
+   and only lets it wrap when even that is too wide. */
+.is-finale .fin-name { font-size: calc(var(--fs-name-size) * var(--u) * var(--ns, 1)); }
+.is-finale .fin-name.is-oneline { white-space: nowrap; overflow-wrap: normal; }
+.is-finale .fin-name .emoji { height: 0.8em; vertical-align: -0.04em; }
+
+/* ------------------------------------------------------------------ fine print */
+/* the optional middle of the line steps aside before the fine print would need a third line */
+.is-finale .fs-fineprint.is-short .fin-opt { display: none; }
+.is-finale .fs-fineprint .emoji { height: 1.15em; vertical-align: -0.24em; }
+
+/* ------------------------------------------------------------------ the ticket: photo field */
+/* Revealed: the avatar in accent duotone (the kit's treatment), sized by story.js so it has faded out
+   where the name begins — the name sits under the photo, on the glass, never on a bright face.
+   The kit's top shade (black 55% → clear over 230) sits over the photo so the head reads on any
+   picture. */
+.fin-main.revealed .fs-hero--photo::before,
+.fin-main.is-capture .fs-hero--photo::before {
+  display: block;
+  z-index: 1;
+  inset: 0;
+  animation: none;
+  mix-blend-mode: normal;
+  background: linear-gradient(rgb(0 0 0 / 0.55), transparent calc(230 * var(--u)));
+}
+.scene.fin-main.revealed.is-active .fs-hero__img {
+  animation: fs-fade .9s ease both .15s, fs-push 30s ease-in-out 1s infinite alternate;
+}
+.fin-main.revealed .fs-hero--photo::after { animation: fs-fade .9s ease both .15s; }
+
+/* Teaser: a blank ticket — the hypercolor field, the summary on the perforation. It tears away on
+   reveal (story.js), and the photo prints in underneath. */
+.fin-main:not(.revealed):not(.is-capture) .fs-hero--photo {
+  height: calc(520 * var(--u));
+  background: var(--fs-deep);
+}
+.fin-main:not(.revealed):not(.is-capture) .fs-hero--photo::before { display: block; }
+.fin-main:not(.revealed):not(.is-capture) .fs-hero--photo::after {
+  background:
+    linear-gradient(rgb(0 0 0 / 0.55), transparent calc(230 * var(--u))),
+    radial-gradient(circle calc(400 * var(--u)) at var(--bd), rgb(0 0 0 / 0.7), transparent);
+  mix-blend-mode: normal;
+  opacity: 1;
+}
+.fin-main:not(.revealed):not(.is-capture) .fs-hero__img { opacity: 0; }
+
+/* ------------------------------------------------------------------ where you beat everyone */
+/* Two columns of stub-style callouts: label = the rank, Unbounded value = the award, serif sub =
+   the number behind it, fine-print voice = what it measures. */
+/* Each cell flows on its own like a stub column (top-aligned), not on the stats' shared subgrid. */
+.fin-wins__grid { row-gap: calc(46 * var(--u)); align-items: start; }
+.fin-wins__grid > .fs-stat.fin-win { display: block; grid-row: auto; }
+.fin-win .fs-label { margin-bottom: calc(15 * var(--u)); }
+.fin-win .fs-label b { font-weight: 600; }
+.fin-win .fs-stub__value {
+  white-space: normal;
+  overflow-wrap: normal;
+  text-wrap: balance;
+  line-height: 0.92;
+  margin-top: 0;
+  padding-bottom: 0.04em;
+}
+.fin-win .fs-stub__value .emoji { height: 0.86em; vertical-align: -0.05em; }
+.fin-win .fs-stub__sub { margin-top: calc(12 * var(--u)); text-wrap: pretty; }
+.fin-win .fs-stub__sub .emoji { height: 0.95em; vertical-align: -0.14em; }
+.fin-win__means {
+  display: block;
+  align-self: start;
+  margin-top: calc(9 * var(--u));
+  font: 400 max(calc(var(--fs-fine-size) * var(--u)), 10px) / 1.38 var(--fs-font-ui);
+  letter-spacing: 0.005em;
+  color: color-mix(in srgb, var(--fs-ink) 50%, transparent);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+.fin-win__means .emoji { height: 1.1em; vertical-align: -0.22em; }
+/* the wins rise in one after another */
+.revealed .fin-win { animation: fs-rise .55s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 80ms + 320ms); }
+
+/* stub columns: emoji inside a stub value / sub */
+.is-finale .fs-stub__value .emoji { height: 0.86em; vertical-align: -0.06em; }
+.is-finale .fs-stub__sub .emoji { height: 0.95em; vertical-align: -0.14em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene.fin-main.revealed.is-active .fs-hero__img { animation: none !important; }
+}

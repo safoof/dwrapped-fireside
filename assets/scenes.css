@@ -1,0 +1,127 @@
+/* Scene-specific styles (one block per scene id). Core ticket + components live in style.css.
+ * Everything here is built from the kit's own marks: the name voice, quotes, ranked lists with mono
+ * counts, glass tiles, the 22-px dot grid and the accent cards' swatch dots. Sizes are card px × --u,
+ * with the same legibility floors as style.css. */
+
+/* ============================================================== shared scene components */
+
+/* The name voice, shrunk to fit its longest word (scenes.js measures it into --ns). */
+.fs-name.sc-name { font-size: calc(var(--fs-name-size) * var(--ns, 1) * var(--u)); }
+.fs-body section > .fs-label + .fs-name { margin-top: calc(6 * var(--u)); }
+
+/* Ranked phrases, said with feeling: serif italic rows, counts as the list's mono <sup>. */
+.fs-list.sc-quotes {
+  font: italic 400 calc(var(--fs-quote-size) * var(--u)) / 1.1 var(--fs-font-serif);
+  letter-spacing: -0.005em;
+  row-gap: calc(6 * var(--u));
+  margin: calc(-7 * var(--u)) 0 calc(-13 * var(--u)) -0.02em;
+}
+.fs-list.sc-quotes li { padding: 0; line-height: 1.1; text-wrap: balance; }
+.fs-list.sc-quotes sup { font-style: normal; margin-left: calc(9 * var(--u)); vertical-align: calc(22 * var(--u)); }
+.fs-list.sc-quotes--small {
+  font-size: max(calc(var(--fs-subtitle-size) * var(--u)), 12px);
+  color: color-mix(in srgb, var(--fs-ink) 78%, transparent);
+  row-gap: calc(10 * var(--u));
+  margin-top: calc(-4 * var(--u));
+}
+
+/* Dot grids on the kit's 22-px pitch: unlit dots are perforation dots (ink 42%), lit ones accent. */
+.sc-dots {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 20), calc(22 * var(--u)));
+  grid-auto-rows: calc(22 * var(--u));
+  margin: 0 0 0 calc(-9 * var(--u));      /* first dot sits on the text edge */
+}
+.sc-dots i {
+  --r: max(calc(2 * var(--u)), 0.75px);
+  display: block;
+  background: radial-gradient(circle, color-mix(in srgb, var(--fs-ink) 42%, transparent) 0 var(--r), transparent calc(var(--r) + 0.6px));
+}
+.sc-dots i.is-lit {
+  --r: calc(6 * var(--u));
+  background: radial-gradient(circle, var(--fs-accent) 0 var(--r), transparent calc(var(--r) + 0.6px));
+}
+.sc-dots i.is-none { background: none; }
+.sc-dots--year i.is-lit { --r: calc(5.5 * var(--u)); }
+/* the lit dots fill in, left to right, row by row */
+.revealed .sc-dots { animation: sc-fill 1.1s cubic-bezier(.2, .8, .2, 1) both .45s; }
+@keyframes sc-fill { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* Stub value that names the ticket's accent ("Vermilion"); follows the swatch picker. */
+.sc-accent-name::before { content: var(--sc-accent-name, ""); }
+.fs-accent-vermilion { --sc-accent-name: "Vermilion"; }
+.fs-accent-tangerine { --sc-accent-name: "Tangerine"; }
+.fs-accent-sunflower { --sc-accent-name: "Sunflower"; }
+.fs-accent-acid { --sc-accent-name: "Acid"; }
+.fs-accent-mint { --sc-accent-name: "Mint"; }
+.fs-accent-aqua { --sc-accent-name: "Aqua"; }
+.fs-accent-cobalt { --sc-accent-name: "Cobalt"; }
+.fs-accent-violet { --sc-accent-name: "Violet"; }
+.fs-accent-orchid { --sc-accent-name: "Orchid"; }
+.fs-accent-hot-pink { --sc-accent-name: "Hot pink"; }
+.fs-accent-blush { --sc-accent-name: "Blush"; }
+.fs-accent-pearl { --sc-accent-name: "Pearl"; }
+
+/* Stub: serif subs may hold an emoji or a link */
+.fs-stub__sub .emoji { height: 0.95em; vertical-align: -0.12em; }
+.fs-stub__sub .fs-link { font: inherit; }
+
+/* ============================================================== chat-day */
+/* Four parts of the day: label, then the go-to emoji on a glass tile beside the share (3-up stat size). */
+.sc-parts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: calc(var(--fs-space-stat-col) * var(--u));
+  row-gap: calc(var(--fs-space-stat-row) * var(--u));
+}
+.sc-part { min-width: 0; }
+.sc-part__row { display: flex; align-items: center; gap: calc(30 * var(--u)); }
+.sc-part .fs-tile { margin-top: calc(2 * var(--u)); }
+.sc-part .fs-stat__value { font-size: calc(var(--fs-stat-size-3up) * var(--u)); margin: calc(4 * var(--u)) 0 0; }
+.revealed .sc-part { animation: fs-rise .55s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms + 260ms); }
+
+/* ============================================================== aura */
+/* The two moods with the kit accent-card swatch dots (the nearest kit colour, named in mono). */
+.sc-swatches { column-gap: calc(52 * var(--u)); }
+.sc-swatch {
+  display: inline-block;
+  width: max(calc(30 * var(--u)), 9px);
+  height: max(calc(30 * var(--u)), 9px);
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 max(calc(3 * var(--u)), 1px) #00000030;
+  margin-right: calc(16 * var(--u));
+  vertical-align: -0.06em;
+}
+
+/* ============================================================== awards */
+/* Each award in the stub-value voice (Unbounded, accent) with what it measures in serif. */
+.sc-awards { display: flex; flex-direction: column; gap: calc(30 * var(--u)); }
+.sc-awards > .fs-label { margin-bottom: calc(-12 * var(--u)); }
+.sc-awards .fs-stub__value { line-height: 0.95; text-wrap: balance; }
+.sc-awards .fs-stub__sub { margin-top: calc(10 * var(--u)); }
+
+/* ============================================================== eras */
+/* Under each era: the twelve months as a row of dots, the era's months lit (month initials as ticks). */
+.sc-era > .fs-quote { margin-bottom: calc(30 * var(--u)); }
+.sc-strip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); margin: 0; }
+.sc-strip__m { display: flex; flex-direction: column; align-items: center; }
+.sc-strip__m i {
+  --r: max(calc(2 * var(--u)), 0.75px);
+  display: block;
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+  background: radial-gradient(circle, color-mix(in srgb, var(--fs-ink) 42%, transparent) 0 var(--r), transparent calc(var(--r) + 0.6px));
+}
+.sc-strip__m.is-lit i { --r: calc(8 * var(--u)); background: radial-gradient(circle, var(--fs-accent) 0 var(--r), transparent calc(var(--r) + 0.6px)); }
+.sc-strip .fs-dots__tick { margin-top: calc(10 * var(--u)); }
+.sc-strip__m.is-lit .fs-dots__tick { color: var(--fs-ink); }
+.revealed .sc-strip__m { animation: fs-rise .5s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 40ms + 300ms); }
+
+/* ============================================================== charts (hours / calendar) */
+/* A peak in the first or last column keeps its count inside the ticket. */
+.fs-dots__col:first-child .fs-dots__peak { align-self: flex-start; }
+.fs-dots__col:last-child .fs-dots__peak { align-self: flex-end; }
+
+/* a name's trailing emoji stays on the name's line */
+.sc-nw { white-space: nowrap; }
