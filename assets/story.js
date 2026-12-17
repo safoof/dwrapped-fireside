@@ -237,7 +237,9 @@
       // what it measures, unless the number already says it ("579 questions asked" ≈ "asked the most questions")
       const mw = words(w.means), dw = new Set(words(detail));
       const means = mw.length && mw.filter((x) => dw.has(x)).length / mw.length < 0.6 ? w.means : "";
-      const lbl = /^#/.test(rank) && active ? `${rank} of ${fmt(active)}` : rank;
+      // voice ranks only count people with voice hours, a side channel's MVP only its posters: no "of <members>"
+      const ownPool = /\bin voice\b/i.test(w.detail) || (/ in #/.test(w.detail) && !(home && w.detail.includes(` in ${home}`)));
+      const lbl = /^#/.test(rank) && active && !ownPool ? `${rank} of ${fmt(active)}` : rank;
       return { i: w.i, rank, title, detail, means, label: lbl };
     });
     return { wins, home };

@@ -605,7 +605,10 @@
           { label: "Next era", empty: true },
         );
       },
-      fine: "Your year split into stretches by where you hung out. The next one is up to you.",
+      fine: (d, m) => {
+        const main = (m.serverStats || {}).main_channel;
+        return `Your year split into stretches by where you hung out${main ? `, not counting ${chan(main)}, where everyone lives` : ""}. The next one is up to you.`;
+      },
     },
     {
       id: "threads", uses: ["threads_started", "biggest_thread", "biggest_thread_messages"], when: (d) => d.n("threads_started") > 0,
@@ -1013,21 +1016,28 @@
       },
       stub: (d) => stub(
         col("Speed rank", d.has("reply_speed_rank") ? `#${esc(d.s("reply_speed_rank"))}` : "", d.s("reply_speed_rank") === "1" ? "fastest on the server" : "on the server"),
-        col("Left on read", d.n("questions_left_on_read"), "questions 👻"),
+        col("Left on read", d.n("questions_left_on_read"), d.n("questions_left_on_read") === 1 ? "question 👻" : "questions 👻"),
         col("Ghosted", pct(d.n("left_on_read_pct")), "of questions"),
       ),
-      fine: "How fast you usually reply, and how often a question of yours went unanswered.",
+      fine: "How fast you usually reply to other people, and how often a question of yours went unanswered.",
     },
     {
       id: "voice", uses: ["voice_hours", "voice_rank", "voice_sessions", "longest_voice_session_hours", "top_voice_channel"], when: (d) => d.n("voice_hours") > 0,
       intro: (d) => d.n("voice_hours") > 200 ? "You basically lived in voice chat…" : "You hopped on the call…",
       body: (d) => `${big(d.n("voice_hours"), "Hours in voice chat", { decimals: 1 })}
         ${d.has("top_voice_channel") ? `<section>${label("Favorite channel")}${ranked([{ name: d.s("top_voice_channel") }], "")}</section>` : ""}`,
-      stub: (d) => stub(
-        col("Voice rank", d.has("voice_rank") ? `#${esc(d.s("voice_rank"))}` : "", d.s("voice_rank") === "1" ? "voice chat landlord" : "on the server"),
-        col("Calls", d.n("voice_sessions"), "joined"),
-        col("Longest", esc(d.s("longest_voice_session_hours")), "hours, one call"),
-      ),
+      stub: (d) => {
+        // Hand-filled hours (voice_hours.csv) have no calls or longest call: show what the total adds up to instead.
+        const h = d.n("voice_hours");
+        return stub(
+          col("Voice rank", d.has("voice_rank") ? `#${esc(d.s("voice_rank"))}` : "", d.s("voice_rank") === "1" ? "voice chat landlord" : "in voice chat"),
+          d.has("voice_sessions") ? col("Calls", d.n("voice_sessions"), "joined")
+            : h >= 24 ? col("Nonstop", h / 24, "days' worth") : col("Minutes", Math.round(h * 60), "in total"),
+          d.has("longest_voice_session_hours") ? col("Longest", esc(d.s("longest_voice_session_hours")), "hours, one call")
+            : h >= 365 ? col("A day", h / 365, "hours, on average") : h >= 6 ? col("A day", Math.round(h * 60 / 365), "minutes, on average") : null,
+        );
+      },
+      fine: "Hours you spent in voice chat this year. Voice rank is among everyone with voice hours.",
     },
     {
       id: "awards", uses: ["server_awards", "server_awards_meaning", "server_awards_count", "podium_finishes"], when: (d) => d.has("server_awards") || d.has("podium_finishes"),
