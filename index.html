@@ -12,18 +12,19 @@
   <link rel="preload" href="assets/kit/fonts/inter-tight-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/kit/fonts/fonts.css">
   <!-- ?v= on the css/js links: bump it whenever they change (Cloudflare and browsers cache assets for 4 h) -->
-  <link rel="stylesheet" href="assets/kit/tokens.css?v=20261219">
-  <link rel="stylesheet" href="assets/style.css?v=20261219">
-  <link rel="stylesheet" href="assets/scenes.css?v=20261219">
-  <link rel="stylesheet" href="assets/finale.css?v=20261219">
+  <link rel="stylesheet" href="assets/kit/tokens.css?v=20261219-2">
+  <link rel="stylesheet" href="assets/style.css?v=20261219-2">
+  <link rel="stylesheet" href="assets/scenes.css?v=20261219-2">
+  <link rel="stylesheet" href="assets/finale.css?v=20261219-2">
 </head>
 <body class="fs-accent-vermilion">
   <main class="shell">
-    <!-- above the ticket: progress, counter, pause, close -->
+    <!-- above the ticket: progress, counter, music, pause, close (only the music button shows on the start screen) -->
     <div class="ui no-capture" id="ui" hidden>
       <div class="bars" id="bars" role="progressbar" aria-label="Story progress"></div>
       <div class="topbar">
         <span class="where" id="where" aria-live="off"></span>
+        <button class="icon sound" id="soundBtn" type="button" aria-label="Mute music" aria-pressed="false"></button>
         <button class="icon" id="pauseBtn" type="button" aria-label="Pause"></button>
         <button class="icon" id="closeBtn" type="button" aria-label="Close">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9l-9 9" fill="none" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -90,10 +91,11 @@
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <audio id="music" src="assets/music.mp3?v=20261219-2" loop preload="auto"></audio>
 
   <script src="https://cdn.jsdelivr.net/npm/@zumer/snapdom@3.9.0/dist/snapdom.js" defer></script>
-  <script src="assets/emoji.js?v=20261219" defer></script>
-  <script src="assets/scenes.js?v=20261219" defer></script>
-  <script src="assets/story.js?v=20261219" defer></script>
+  <script src="assets/emoji.js?v=20261219-2" defer></script>
+  <script src="assets/scenes.js?v=20261219-2" defer></script>
+  <script src="assets/story.js?v=20261219-2" defer></script>
 </body>
 </html>

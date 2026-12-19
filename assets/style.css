@@ -72,6 +72,9 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
 }
 .icon svg { width: 13px; height: 13px; fill: currentColor; stroke: currentColor; }
 .icon:hover { border-color: #ffffff26; }
+/* the music button also shows on the start screen, where the rest of the top bar is hidden */
+.ui[hidden] .sound { visibility: visible; }
+.ui[hidden] #pauseBtn, .ui[hidden] #closeBtn { display: none; }
 
 .actions { width: var(--tw); display: flex; flex-direction: column; align-items: center; gap: 11px; }
 .action-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }

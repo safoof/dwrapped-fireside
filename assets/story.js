@@ -1126,8 +1126,40 @@
     updateActions();
   }
 
+  // ------------------------------------------------------------------ music
+  // assets/music.mp3 on loop. Browsers only allow sound once the visitor has interacted with the page,
+  // so it starts on load where that's allowed, otherwise on the first tap or key (typing the code).
+  // The top-bar button mutes it, remembered per browser; it pauses while the tab is hidden.
+  const music = $("#music"), soundBtn = $("#soundBtn");
+  const SOUND_ON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.2L8 3.2v9.6L4.7 10H2.5z" stroke="none"/><path d="M10.6 5.6a3.4 3.4 0 0 1 0 4.8M12.4 3.8a6 6 0 0 1 0 8.4" fill="none" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  const SOUND_OFF = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.2L8 3.2v9.6L4.7 10H2.5z" stroke="none"/><path d="M10.5 6l4 4m0-4l-4 4" fill="none" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  const UNLOCK_EVENTS = ["pointerdown", "pointerup", "touchend", "keydown", "click"];
+  let muted = false;
+  try { muted = localStorage.getItem("fireside-music-muted") === "1"; } catch { /* private mode */ }
+  function paintSound() {
+    soundBtn.innerHTML = muted ? SOUND_OFF : SOUND_ON;
+    soundBtn.setAttribute("aria-label", muted ? "Play music" : "Mute music");
+    soundBtn.setAttribute("aria-pressed", String(muted));
+  }
+  function playMusic() {
+    if (!music || muted || document.hidden || !music.paused) return;
+    music.volume = 0.6;
+    music.play().then(() => UNLOCK_EVENTS.forEach((t) => document.removeEventListener(t, playMusic, true)), () => { /* not allowed yet */ });
+  }
+  function setMuted(m) {
+    muted = m;
+    try { localStorage.setItem("fireside-music-muted", m ? "1" : "0"); } catch { /* private mode */ }
+    paintSound();
+    if (m) music.pause(); else playMusic();
+  }
+  UNLOCK_EVENTS.forEach((t) => document.addEventListener(t, playMusic, true));
+  soundBtn.addEventListener("click", () => setMuted(!muted));
+  document.addEventListener("visibilitychange", () => (document.hidden ? music.pause() : playMusic()));
+
   // ------------------------------------------------------------------ boot
   (async function boot() {
+    paintSound();
+    playMusic();
     setAccent(DEFAULT_ACCENT);
     setPaused(false);
     fitTicket(startEl);
