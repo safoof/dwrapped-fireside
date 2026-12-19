@@ -472,16 +472,23 @@
       <div class="fs-layer fs-grain fs-grain--top"></div>`;
   }
 
+  // Tickets cut from the story. Their stats still count as used, so they don't fall through to "fine print";
+  // "never" also cuts the "Things you never did" pages.
+  const HIDDEN = new Set(["power", "first-words", "eras", "convos", "twin", "catchphrase", "words", "laughs", "tone",
+    "manners", "essay", "soundtrack", "extras", "voice", "never"]);
+  const hidden = (id) => HIDDEN.has(id) || HIDDEN.has(String(id).replace(/-\d+$/, ""));
+
   function buildStory(d) {
-    const shown = SCENES.filter((sc) => safe(() => sc.when(d, META), false));
+    const shown = SCENES.filter((sc) => !hidden(sc.id) && safe(() => sc.when(d, META), false));
     const used = new Set(META_COLS), prefixes = [];
-    for (const sc of shown) for (const u of sc.uses || []) (u.endsWith("*") ? prefixes.push(u.slice(0, -1)) : used.add(u));
+    for (const sc of SCENES.filter((s) => shown.includes(s) || hidden(s.id)))
+      for (const u of sc.uses || []) (u.endsWith("*") ? prefixes.push(u.slice(0, -1)) : used.add(u));
     const finale = safe(() => finaleDefs(d), []);
     for (const u of [...FINALE_USES, ...finale.flatMap((f) => f.uses || [])]) (u.endsWith("*") ? prefixes.push(u.slice(0, -1)) : used.add(u));
     const leftovers = d.header.filter((k) => d.has(k) && !used.has(k) && !prefixes.some((p) => k.startsWith(p)));
 
     const defs = [...shown];
-    const fine = finePrintScenes(d, leftovers);
+    const fine = finePrintScenes(d, leftovers).filter((s) => !hidden(s.id));
     const at = defs.findIndex((s) => ["awards", "persona", "vibe"].includes(s.id));
     defs.splice(at < 0 ? defs.length : at, 0, ...fine);
     defs.push(...finale);
