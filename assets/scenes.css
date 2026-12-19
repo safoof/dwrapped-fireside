@@ -47,7 +47,7 @@
 .revealed .sc-dots { animation: sc-fill 1.1s cubic-bezier(.2, .8, .2, 1) both .45s; }
 @keyframes sc-fill { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 
-/* Stub value that names the ticket's accent ("Vermilion"); follows the swatch picker. */
+/* Stub value that names the ticket's accent ("Vermilion", or the hex of a custom colour, set by story.js). */
 .sc-accent-name::before { content: var(--sc-accent-name, ""); }
 .fs-accent-vermilion { --sc-accent-name: "Vermilion"; }
 .fs-accent-tangerine { --sc-accent-name: "Tangerine"; }

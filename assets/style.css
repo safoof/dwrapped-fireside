@@ -86,16 +86,6 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
 .act[hidden] { display: none; }
 .act--primary { background: var(--fs-accent); color: var(--fs-on-accent); border-color: transparent; }
 .act--primary:hover { border-color: transparent; filter: brightness(1.06); }
-.swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
-.swatches[hidden] { display: flex; visibility: hidden; }
-.swatch {
-  width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%;
-  background: var(--fs-accent);
-  box-shadow: inset 0 0 0 1px #ffffff1a;
-  transition: transform .15s var(--ease-out);
-}
-.swatch:hover { transform: scale(1.12); }
-.swatch.on { box-shadow: 0 0 0 2px var(--page), 0 0 0 3.5px var(--fs-accent); }
 
 .toast {
   position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 50;

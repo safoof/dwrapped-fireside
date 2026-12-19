@@ -1,7 +1,7 @@
 /* Discord Wrapped — story engine, Fireside Recap edition.
  * Loads data/meta.json, asks for a code, loads data/u/<CODE>.csv, builds one Fireside ticket per
  * scene from scenes.js and plays them like stories: WAAPI progress bars, tap/hold/keyboard controls,
- * teaser → reveal, ticket-native transitions, one accent per person (12-swatch picker), PNG capture
+ * teaser → reveal, ticket-native transitions, one fixed colour per person (data/colors.json), PNG capture
  * of just the ticket silhouette (SnapDOM, modern-screenshot fallback). */
 (function () {
   "use strict";
@@ -31,12 +31,13 @@
 
   const stage = $("#stage"), scenesEl = $("#scenes"), barsEl = $("#bars"), ui = $("#ui");
   const actions = $("#actions"), copyBtn = $("#copyBtn"), shareBtn = $("#shareBtn"), replayBtn = $("#replayBtn");
-  const pauseBtn = $("#pauseBtn"), swatches = $("#swatches"), toastEl = $("#toast"), whereEl = $("#where");
+  const pauseBtn = $("#pauseBtn"), toastEl = $("#toast"), whereEl = $("#where");
   const startEl = $("#start");
 
   let META = { server: "", period: "" };
   let SERVER = {};
   let KEY = {};          // column -> short plain-English meaning (data/key.json, optional)
+  let COLORS = {};       // code -> "#rrggbb", each person's fixed colour (data/colors.json, optional)
   let story = [];        // [{def, el, dur, teaser, revealed, counts, blobP, blob}]
   let cur = -1;
   let progress = null;
@@ -89,6 +90,10 @@
       if (r.ok) KEY = await r.json();
     } catch { /* optional */ }
     try {
+      const r = await fetch("data/colors.json", { cache: "no-store" });
+      if (r.ok) COLORS = await r.json();
+    } catch { /* optional: without it everyone gets a kit colour picked from their code */ }
+    try {
       const r = await fetch("data/server.csv", { cache: "no-store" });
       if (r.ok) for (const [k, v] of parseCSV(await r.text()).slice(1)) SERVER[k] = v;
     } catch { /* optional */ }
@@ -119,41 +124,72 @@
   }
 
   // ------------------------------------------------------------------ accent (one per person)
+  // Each person has a fixed colour (data/colors.json). A kit colour uses its class; any other hex gets
+  // the kit's tokens computed with the rule the kit was generated with (hue turns around the accent,
+  // deep = accent at 30.2%) and its own recoloured glass tile, kit/tiles/tile-<hex>.png.
+  const KIT_HEX = { vermilion: "#ff4d1f", tangerine: "#ff8c1a", sunflower: "#ffd23f", acid: "#c6f432", mint: "#3deb8f",
+    aqua: "#3fd9e8", cobalt: "#4f7dff", violet: "#9d5cff", orchid: "#d86bff", "hot-pink": "#ff4fa3", blush: "#ff9ec7", pearl: "#ece5d8" };
+  const ACCENT_PROPS = ["accent", "on-accent", "aura-a", "aura-b", "hue-1", "hue-2", "hue-3", "deep"].map((t) => "--fs-" + t)
+    .concat("--fs-tile-img", "--sc-accent-name");
+  const hexRGB = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
+  const rgbHex = (rgb) => "#" + rgb.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0")).join("");
+  function toHSL([r, g, b]) {
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, dl = mx - mn;
+    const s = dl ? dl / (1 - Math.abs(2 * l - 1)) : 0;
+    let h = 0;
+    if (dl) h = mx === r ? ((g - b) / dl) % 6 : mx === g ? (b - r) / dl + 2 : (r - g) / dl + 4;
+    return [(h * 60 + 360) % 360, s * 100, l * 100];
+  }
+  function fromHSL(h, s, l) {
+    h = ((h % 360) + 360) % 360; s = Math.min(100, Math.max(0, s)) / 100; l = Math.min(100, Math.max(0, l)) / 100;
+    const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2;
+    const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    return rgbHex([r + m, g + m, b + m]);
+  }
+  const luminance = (hex) => hexRGB(hex).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const TICKET_LUM = luminance("#131315");
+  // Names and big numbers are drawn in the accent on the dark ticket: a colour too dark to read there is
+  // lifted (same hue and saturation) to 4:1 contrast, the darkest kit-like level.
+  function readable(hex) {
+    const [h, s] = toHSL(hexRGB(hex));
+    let out = hex, l = toHSL(hexRGB(hex))[2];
+    while ((luminance(out) + 0.05) / (TICKET_LUM + 0.05) < 4 && l < 100) out = fromHSL(h, s, ++l);
+    return out;
+  }
+  function accentTokens(hex) {
+    const [h, s, l] = toHSL(hexRGB(hex));
+    return {
+      "--fs-accent": hex, "--fs-on-accent": luminance(hex) < 0.36 ? "#ffffff" : "#0c0c0d",
+      "--fs-aura-a": fromHSL(h + 48, s + 10, Math.min(97, l + 8)), "--fs-aura-b": fromHSL(h - 62, s + 10, l),
+      "--fs-hue-1": fromHSL(h - 42, s, l), "--fs-hue-2": fromHSL(h + 165, s - 10, l), "--fs-hue-3": fromHSL(h - 85, s, l),
+      "--fs-deep": rgbHex(hexRGB(hex).map((v) => v * 0.302)),
+    };
+  }
+  // A kit name, or a "#rrggbb" (a kit colour's hex becomes its name); "" when it's neither.
+  function normAccent(a) {
+    if (ACCENTS.includes(a)) return a;
+    const hex = /^#[0-9a-f]{6}$/i.test(a || "") ? a.toLowerCase() : "";
+    return (hex && Object.keys(KIT_HEX).find((k) => KIT_HEX[k] === hex)) || hex;
+  }
   function personAccent(c) {
+    if (COLORS[c] && normAccent(COLORS[c])) return normAccent(COLORS[c]);
     let h = 2166136261;
     for (const ch of c) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
     return ACCENTS[(h >>> 0) % ACCENTS.length];
   }
-  const accentKey = (c) => `fireside-accent:${c}`;
-  function storedAccent(c) {
-    try { const a = localStorage.getItem(accentKey(c)); return ACCENTS.includes(a) ? a : ""; } catch { return ""; }
-  }
   function paintAccent(el, a) {
     el.classList.remove(...ACCENT_CLASSES);
-    el.classList.add("fs-accent-" + a);
+    for (const p of ACCENT_PROPS) el.style.removeProperty(p);
+    if (ACCENTS.includes(a)) { el.classList.add("fs-accent-" + a); return; }
+    for (const [p, v] of Object.entries(accentTokens(readable(a)))) el.style.setProperty(p, v);
+    el.style.setProperty("--fs-tile-img", `url("${new URL(`assets/kit/tiles/tile-${a.slice(1)}.png`, document.baseURI).href}")`);
+    el.style.setProperty("--sc-accent-name", JSON.stringify(a.toUpperCase()));
   }
-  function setAccent(a, remember) {
-    if (!ACCENTS.includes(a)) return;
-    accent = a;
-    paintAccent(document.body, a);
-    for (const s of story) { paintAccent(s.el, a); s.blobP = null; s.blob = null; }
-    $$("button", swatches).forEach((b) => {
-      const on = b.dataset.accent === a;
-      b.classList.toggle("on", on);
-      b.setAttribute("aria-pressed", String(on));
-    });
-    if (remember && code) { try { localStorage.setItem(accentKey(code), a); } catch { /* private mode */ } }
-  }
-  function buildSwatches() {
-    swatches.innerHTML = ACCENTS.map((a) => `<button type="button" class="swatch fs-accent-${a}" data-accent="${a}"
-      aria-label="${a.replace("-", " ")} accent" aria-pressed="false"></button>`).join("");
-    swatches.addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-accent]");
-      if (!b) return;
-      setAccent(b.dataset.accent, true);
-      const sc = story[cur];
-      if (sc && sc.revealed) setTimeout(() => precapture(sc), 300);
-    });
+  function setAccent(a) {
+    accent = normAccent(a) || DEFAULT_ACCENT;
+    paintAccent(document.body, accent);
+    for (const s of story) { paintAccent(s.el, accent); s.blobP = null; s.blob = null; }
   }
 
   // ------------------------------------------------------------------ building scenes
@@ -496,8 +532,9 @@
     scenesEl.innerHTML = "";
     story = defs.map((def, i) => {
       const el = document.createElement("section");
-      el.className = `scene is-story fs-ticket fs-accent-${accent}${def.finale ? " is-finale" : ""}${def.settle === false ? " no-settle" : ""}${def.cls ? " " + def.cls : ""}`;
+      el.className = `scene is-story fs-ticket${def.finale ? " is-finale" : ""}${def.settle === false ? " no-settle" : ""}${def.cls ? " " + def.cls : ""}`;
       el.dataset.id = def.id;
+      paintAccent(el, accent);
       el.setAttribute("aria-roledescription", "ticket");
       el.innerHTML = sceneHTML(def, d, i, defs.length);
       splitWords($(".fs-intro", el));
@@ -955,7 +992,6 @@
     const sc = story[cur];
     const fin = !!(sc && sc.def.finale);
     actions.hidden = !running;
-    swatches.hidden = !running;
     replayBtn.hidden = !fin;
     const canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob()], "x.png", { type: "image/png" })] }));
     shareBtn.hidden = !(canShareFiles && matchMedia("(pointer: coarse)").matches);
@@ -1027,7 +1063,7 @@
     scenesEl.innerHTML = ""; story = []; cur = -1;
     ui.hidden = true; actions.hidden = true;
     setCounter(0);
-    setAccent(DEFAULT_ACCENT, false);
+    setAccent(DEFAULT_ACCENT);
     startEl.classList.add("is-active");
     if (!reduceMotion) startEl.animate([{ opacity: 0, transform: "translateY(2.5%) scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 480, easing: EASE_OUT });
     fitTicket(startEl);
@@ -1056,7 +1092,7 @@
       try { await document.fonts.ready; } catch { /* ignore */ }
       try { if (window.WrappedEmoji) await window.WrappedEmoji.ready; } catch { /* emoji index is optional */ }
       code = c;
-      setAccent(storedAccent(c) || personAccent(c), false);
+      setAccent(personAccent(c));
       buildStory(d);
       const url = new URL(location.href);
       url.searchParams.set("code", c);
@@ -1092,8 +1128,7 @@
 
   // ------------------------------------------------------------------ boot
   (async function boot() {
-    buildSwatches();
-    setAccent(DEFAULT_ACCENT, false);
+    setAccent(DEFAULT_ACCENT);
     setPaused(false);
     fitTicket(startEl);
     await loadMeta();
@@ -1103,7 +1138,7 @@
     // test hook: lets automated checks render a capture without clicking
     window.__wrapped = {
       show: (n) => show(n), capture: () => getBlob(story[cur]), get story() { return story; }, get cur() { return cur; },
-      setPaused, setAccent: (a) => setAccent(a, true), fit: () => story[cur] && fitTicket(story[cur].el), ACCENTS,
+      setPaused, setAccent, fit: () => story[cur] && fitTicket(story[cur].el), ACCENTS,
     };
   })();
 })();
